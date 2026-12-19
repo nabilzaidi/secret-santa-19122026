@@ -113,9 +113,44 @@ arena.appendChild(c);setTimeout(()=>{c.style.left=rtl?"-15%":"105%"},30);setTime
 const mf=document.getElementById("mf"),mb=document.getElementById("mb");let ua;mb.onclick=()=>mf.click();mf.onchange=()=>{const f=mf.files[0];if(!f)return;if(on)music();if(ua)ua.pause();ua=new Audio(URL.createObjectURL(f));ua.loop=true;ua.play().catch(()=>{});started=true};
 main();
 </script>
-<audio id="bg" src="musique.mp3" loop></audio>
+<audio id="bg" src="musique.mp3" loop preload="auto"></audio>
 <script>
-document.addEventListener("click",()=>{const a=document.getElementById("bg");a.play().catch(()=>{})},{once:true});
+(() => {
+  const audio = document.getElementById("bg");
+  audio.preload = "auto";
+  audio.load();
+
+  let playing = false;
+  let attempting = false;
+
+  function startMusic() {
+    if (playing || attempting) return;
+    attempting = true;
+
+    const result = audio.play();
+    if (result && typeof result.then === "function") {
+      result.then(() => {
+        playing = true;
+        attempting = false;
+        ["pointerdown", "touchstart", "click", "keydown"].forEach(eventName =>
+          document.removeEventListener(eventName, startMusic)
+        );
+      }).catch(() => {
+        attempting = false;
+      });
+    } else {
+      playing = true;
+      attempting = false;
+      ["pointerdown", "touchstart", "click", "keydown"].forEach(eventName =>
+        document.removeEventListener(eventName, startMusic)
+      );
+    }
+  }
+
+  ["pointerdown", "touchstart", "click", "keydown"].forEach(eventName =>
+    document.addEventListener(eventName, startMusic)
+  );
+})();
 </script>
 </body>
 </html>
